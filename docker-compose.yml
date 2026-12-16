@@ -1,0 +1,27 @@
+services:
+  book:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      TRUST_PROXY: "1"
+    volumes:
+      - book-data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # Only started with: docker compose --profile caddy up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to book:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  book-data:
+  caddy-data:

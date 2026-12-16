@@ -1,0 +1,24 @@
+@font-face { font-family: 'Dancing Script'; src: url('/static/fonts/DancingScript.ttf') format('truetype'); font-weight: 400 700; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1a10; }
+body {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none;
+}
+canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+#turn { display: none; pointer-events: none; }
+#ink.fading { opacity: 0; filter: blur(5px); transition: opacity 1.3s ease-in, filter 1.3s ease-in; }
+#ink.nudge { animation: nudge .9s ease-in-out; }
+@keyframes nudge { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+/* A small ink star appears when the page may be turned. */
+#star {
+  position: absolute; right: 7%; bottom: 5.5%; width: 26px; height: 26px; opacity: 0;
+  background: #6d1f22; transition: opacity .8s;
+  -webkit-clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+#star.on { opacity: .75; animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(.65) rotate(20deg); } }
+#reader { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+#notice { position: absolute; left: 10%; right: 10%; top: 42%; text-align: center; color: #4a3020; font: 20px/1.5 Georgia, serif; }
+@media (prefers-reduced-motion: reduce) { #star.on { animation: none; } }

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Spirit of Christmas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/control.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>The Spirit of Christmas</h1>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button class="primary">Sign in</button>
+  <p class="error" id="login-error" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <h1>The Spirit of Christmas</h1>
+    <button id="logout" class="quiet">Sign out</button>
+  </header>
+  <p id="lost" role="status" hidden>Connection lost. Trying again…</p>
+  <main>
+    <section aria-labelledby="now-h">
+      <h2 id="now-h">In the book now</h2>
+      <p id="where"><span id="dot"></span><span id="where-text"></span></p>
+      <blockquote id="current"></blockquote>
+      <div class="row">
+        <button id="turn" class="primary">Turn the page</button>
+        <button id="back">Go back</button>
+        <button id="restart" class="quiet">Start over</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="live-h">
+      <h2 id="live-h">Write in the book</h2>
+      <form id="live-form">
+        <label for="live-text">The book turns to a blank page and writes this. A tap brings the clue back.</label>
+        <textarea id="live-text" rows="3" maxlength="600" placeholder="You're getting warmer, Tom…"></textarea>
+        <button class="primary">Send to the book</button>
+      </form>
+      <ul id="messages"></ul>
+    </section>
+
+    <section aria-labelledby="hunt-h">
+      <h2 id="hunt-h">Hunts</h2>
+      <div class="row">
+        <select id="pick" aria-label="Hunt to edit"></select>
+        <button id="new">New hunt</button>
+      </div>
+      <p id="conflict" hidden><span>This hunt was changed on another device.</span> <button id="reload">Load that version</button></p>
+      <div class="fields">
+        <div><label for="title">Name (only you see this)</label><input id="title" maxlength="80"></div>
+        <div><label for="year">Year on the title page</label><input id="year" type="number" inputmode="numeric" min="2000" max="2200"></div>
+      </div>
+      <ol id="pages"></ol>
+      <button id="add">Add a page</button>
+      <div class="bar">
+        <button id="save" class="primary">Save</button>
+        <button id="preview">Preview</button>
+        <button id="activate">Put in the book</button>
+        <button id="delete" class="quiet">Delete hunt</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="setup-h">
+      <h2 id="setup-h">Set up the iPad</h2>
+      <ol class="steps">
+        <li>Open this link in Safari on the iPad. Anyone who has it can read the book, so keep it private.
+          <div class="row"><input id="link" readonly aria-label="Book link"><button id="copy">Copy</button></div></li>
+        <li>Tap Share, then Add to Home Screen. Open the book from its new icon while on Wi-Fi.</li>
+        <li>In Settings, set Display &amp; Brightness, Auto-Lock to Never.</li>
+        <li>In Settings, Accessibility, turn on Guided Access. Open the book and triple-click the Home or top button to lock the iPad to it.</li>
+      </ol>
+    </section>
+  </main>
+</div>
+<p id="toast" role="status"></p>
+<template id="page-row">
+  <li>
+    <textarea rows="3" maxlength="600"></textarea>
+    <div class="row">
+      <label class="check"><input type="checkbox"> Only we can turn this page</label>
+      <span class="tools"><button class="up">Up</button><button class="down">Down</button><button class="remove">Remove</button></span>
+    </div>
+  </li>
+</template>
+<script src="/static/control.js"></script>
+</body>
+</html>
