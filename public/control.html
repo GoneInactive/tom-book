@@ -26,6 +26,7 @@
     <section aria-labelledby="now-h">
       <h2 id="now-h">In the book now</h2>
       <p id="where"><span id="dot"></span><span id="where-text"></span></p>
+      <p id="setup-hint" hidden>No iPad is showing the book. <a href="#setup-h">Set up the iPad</a></p>
       <blockquote id="current"></blockquote>
       <div class="row">
         <button id="turn" class="primary">Turn the page</button>
@@ -59,7 +60,7 @@
       <button id="add">Add a page</button>
       <div class="bar">
         <button id="save" class="primary">Save</button>
-        <button id="preview">Preview</button>
+        <button id="preview">Preview on this device</button>
         <button id="activate">Put in the book</button>
         <button id="delete" class="quiet">Delete hunt</button>
       </div>
@@ -68,8 +69,8 @@
     <section aria-labelledby="setup-h">
       <h2 id="setup-h">Set up the iPad</h2>
       <ol class="steps">
-        <li>Open this link in Safari on the iPad. Anyone who has it can read the book, so keep it private.
-          <div class="row"><input id="link" readonly aria-label="Book link"><button id="copy">Copy</button></div></li>
+        <li>Open the book in Safari on the iPad. This link is the book itself, and it stays the same for every hunt. Anyone who has it can read along, so keep it private.
+          <div class="row"><a id="open" class="button" target="_blank" rel="noopener">Open the book</a><input id="link" readonly aria-label="Book link"><button id="copy">Copy</button></div></li>
         <li>Tap Share, then Add to Home Screen. Open the book from its new icon while on Wi-Fi.</li>
         <li>In Settings, set Display &amp; Brightness, Auto-Lock to Never.</li>
         <li>In Settings, Accessibility, turn on Guided Access. Open the book and triple-click the Home or top button to lock the iPad to it.</li>

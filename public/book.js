@@ -233,6 +233,7 @@
     resize();
     window.addEventListener('resize', function () { setTimeout(resize, 150); });
     if (preview) {
+      $('preview-note').hidden = false;
       fetch('/api/admin/hunts/' + preview, { credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error();
         return r.json();

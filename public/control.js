@@ -1,3 +1,4 @@
+/* Must run on Safari 12: no replaceChildren, optional chaining and the like. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -5,12 +6,16 @@
   let draft = null;   // the hunt being edited
   let dirty = false;
   let source = null;
+  function fill(el, children) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    children.forEach((c) => el.appendChild(c));
+  }
 
   // --- server ------------------------------------------------------------------
   async function call(method, path, body) {
     const res = await fetch('/api/' + path, {
       method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body),
-    });
+    }).catch(() => { throw new Error('Could not reach the server.'); });
     const out = await res.json().catch(() => ({}));
     if (res.status === 401 && path !== 'login') showLogin();
     if (!res.ok) throw Object.assign(new Error(out.error || 'The server did not answer properly.'), { status: res.status });
@@ -22,7 +27,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $('toast').className = ''; }, 3500);
   }
-  const explain = (err) => toast(err instanceof TypeError ? 'Could not reach the server.' : err.message);
+  const explain = (err) => toast(err.message);
   // Runs an action from a button, and reports any failure.
   function on(id, event, action) {
     $(id).addEventListener(event, async (e) => {
@@ -77,7 +82,7 @@
     $('turn').disabled = !online || (doing !== 'live' && i === pages.length - 1);
     $('back').disabled = !online || i < 0 || doing === 'live';
 
-    $('messages').replaceChildren(...state.live.slice(-6).reverse().map((m) => {
+    fill($('messages'), state.live.slice(-6).reverse().map((m) => {
       const li = document.createElement('li');
       const said = document.createElement('span');
       said.className = 'said'; said.textContent = m.text;
@@ -92,7 +97,8 @@
       li.append(said, status);
       return li;
     }));
-    $('link').value = location.origin + state.bookPath;
+    $('link').value = $('open').href = location.origin + state.bookPath;
+    $('setup-hint').hidden = online;
 
     const server = draft && state.hunts.find((h) => h.id === draft.id);
     if (!server) edit(active());
@@ -103,7 +109,7 @@
 
   // --- editing hunts ---------------------------------------------------------------
   function renderPicker() {
-    $('pick').replaceChildren(...state.hunts.map((h) => {
+    fill($('pick'), state.hunts.map((h) => {
       const name = `${h.year}: ${h.title}${h.id === state.activeId ? ' (in the book)' : ''}`;
       return new Option(name, h.id, false, h.id === draft.id);
     }));
@@ -119,7 +125,7 @@
   }
   function touch() { dirty = true; renderPicker(); }
   function renderPages() {
-    $('pages').replaceChildren(...draft.pages.map((page, i) => {
+    fill($('pages'), draft.pages.map((page, i) => {
       const li = $('page-row').content.firstElementChild.cloneNode(true);
       const q = (s) => li.querySelector(s);
       const text = q('textarea'), hold = q('input');
@@ -154,7 +160,7 @@
   on('login', 'submit', async () => {
     $('login-error').textContent = '';
     try { await call('POST', 'login', { password: $('password').value }); } catch (err) {
-      $('login-error').textContent = err instanceof TypeError ? 'Could not reach the server.' : err.message;
+      $('login-error').textContent = err.message;
       return;
     }
     $('password').value = ''; showApp();
@@ -204,7 +210,7 @@
     dirty = false; await call('DELETE', `admin/hunts/${id}`);
   });
   on('copy', 'click', async () => {
-    $('link').select();
+    $('link').focus(); $('link').setSelectionRange(0, 999);
     if (navigator.clipboard) await navigator.clipboard.writeText($('link').value); else document.execCommand('copy');
     toast('Link copied.');
   });

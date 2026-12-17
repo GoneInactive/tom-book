@@ -20,17 +20,22 @@ button.primary { background: var(--red); border-color: var(--red); color: #fff; 
 button.quiet { background: none; border-color: transparent; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
-.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* Margins, not gap: Safari 12 has no gap in flex rows. */
+.row { display: flex; flex-wrap: wrap; align-items: center; margin: 0 -10px -10px 0; }
+.row > *, .bar > * { margin: 0 10px 10px 0; }
 .row select, .row #link { flex: 1 1 200px; width: auto; min-width: 0; }
-#where { margin: 0; display: flex; align-items: center; gap: 9px; font-weight: 600; }
-#dot { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--soft); }
+#where { margin: 0; display: flex; align-items: center; font-weight: 600; }
+#setup-hint { margin: 6px 0 0; }
+a { color: inherit; }
+.button { display: inline-block; min-height: 44px; padding: 9px 16px; background: var(--red); border-radius: 6px; color: #fff; font-weight: 600; text-decoration: none; }
+#dot { flex: none; margin-right: 9px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--soft); }
 #dot.on { background: var(--green); border-color: var(--green); }
 blockquote { margin: 12px 0 18px; padding: 14px 18px; background: var(--paper); border-radius: 6px; white-space: pre-line; font: 17px/1.5 Georgia, serif; }
 #live-form button { margin-top: 10px; }
 #messages { list-style: none; margin: 16px 0 0; padding: 0; }
 #messages:empty { display: none; }
-#messages li { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
-#messages .said { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+#messages li { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+#messages .said { white-space: pre-line; word-break: break-word; min-width: 0; margin-right: 12px; }
 #messages .state { color: var(--soft); font-size: 14px; white-space: nowrap; }
 #messages button { min-height: 0; padding: 2px 6px; }
 .fields { display: grid; grid-template-columns: 1fr 170px; gap: 12px; margin: 16px 0; align-items: end; }
@@ -38,15 +43,17 @@ blockquote { margin: 12px 0 18px; padding: 14px 18px; background: var(--paper); 
 #pages li { margin-bottom: 18px; padding-left: 4px; }
 #pages li::marker { color: var(--soft); }
 #pages .row { justify-content: space-between; margin-top: 6px; }
+#pages .row > * { margin-bottom: 0; }
 #pages button { min-height: 40px; padding: 6px 10px; border-color: transparent; background: none; color: var(--soft); }
-.check { display: flex; gap: 8px; align-items: center; margin: 0; min-height: 40px; color: inherit; }
-.check input { width: 20px; height: 20px; accent-color: var(--red); }
-.bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 0; margin-top: 14px; background: var(--ground); }
+#pages .row { margin-bottom: 0; }
+.check { display: flex; align-items: center; min-height: 40px; color: inherit; }
+.check input { margin: 0 8px 0 0; width: 20px; height: 20px; accent-color: var(--red); }
+.bar { position: -webkit-sticky; position: sticky; bottom: 0; display: flex; flex-wrap: wrap; padding: 12px 0 2px; margin-top: 14px; background: var(--ground); }
 #conflict, #lost { padding: 10px 14px; border: 1px solid var(--red); border-radius: 6px; }
 #lost { margin-top: 14px; }
 .steps { padding-left: 22px; margin: 0; }
 .steps li { margin-bottom: 12px; }
-.steps .row { margin-top: 8px; }
+.steps .row { margin-top: 8px; margin-bottom: 0; }
 #login { max-width: 340px; margin: 18vh auto 0; padding: 0 20px; }
 #login h1 { margin-bottom: 24px; }
 #login button { width: 100%; margin-top: 12px; }

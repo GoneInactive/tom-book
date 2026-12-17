@@ -36,7 +36,8 @@ test('strangers are kept out', async () => {
   assert.equal((await admin('GET', 'events')).status, 401);
   assert.equal((await call('GET', '/b/wrong')).status, 404);
   assert.equal((await call('GET', '/api/book/wrong/events')).status, 404);
-  assert.equal((await call('GET', '/preview/x')).status, 404);
+  const preview = await fetch(`${base}/preview/x`, { redirect: 'manual' });
+  assert.deepEqual([preview.status, preview.headers.get('location')], [302, '/']);
   assert.equal((await call('GET', '/static/..%2fserver.js')).status, 404);
   cookie = good.replace(/\d/, (d) => (d === '9' ? '8' : '9'));
   assert.equal((await admin('GET', 'session')).status, 401);

@@ -276,7 +276,11 @@ function createApp({ dataDir, password, trustProxy = false }) {
     if (get && a === 'sw.js') return sendFile(res, 'sw.js');
     if (get && a === 'static') return sendFile(res, parts.slice(1).join('/'));
     if (get && a === 'b' && b && sameSecret(b, data.bookKey)) return sendFile(res, 'book.html');
-    if (get && a === 'preview' && isAdmin(req)) return sendFile(res, 'book.html');
+    if (get && a === 'preview') {
+      if (isAdmin(req)) return sendFile(res, 'book.html');
+      res.writeHead(302, { Location: '/' }); // signed out, or opened from a home screen icon
+      return res.end();
+    }
 
     if (a === 'api' && b === 'book' && c && sameSecret(c, data.bookKey)) {
       if (get && d === 'events') {
