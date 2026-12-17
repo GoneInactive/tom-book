@@ -47,10 +47,17 @@
 
     <section aria-labelledby="hunt-h">
       <h2 id="hunt-h">Hunts</h2>
-      <div class="row">
-        <select id="pick" aria-label="Hunt to edit"></select>
-        <button id="new">New hunt</button>
-      </div>
+      <p class="hint">The book holds one hunt at a time.<span id="only-one"> To archive or delete this one, add another first.</span></p>
+      <ul id="hunts" class="hunts"></ul>
+      <button id="new">New hunt</button>
+      <details id="archive">
+        <summary id="archive-count"></summary>
+        <ul id="archived" class="hunts"></ul>
+      </details>
+    </section>
+
+    <section aria-labelledby="edit-h">
+      <h2 id="edit-h"></h2>
       <p id="conflict" hidden><span>This hunt was changed on another device.</span> <button id="reload">Load that version</button></p>
       <div class="fields">
         <div><label for="title">Name (only you see this)</label><input id="title" maxlength="80"></div>
@@ -61,8 +68,6 @@
       <div class="bar">
         <button id="save" class="primary">Save</button>
         <button id="preview">Preview on this device</button>
-        <button id="activate">Put in the book</button>
-        <button id="delete" class="quiet">Delete hunt</button>
       </div>
     </section>
 
@@ -79,6 +84,13 @@
   </main>
 </div>
 <p id="toast" role="status"></p>
+<template id="hunt-row">
+  <li>
+    <p class="name"></p>
+    <p class="about"></p>
+    <div class="row"><button class="edit">Edit</button><button class="use">Put in the book</button><button class="copy">Duplicate</button><button class="shelve">Archive</button><button class="restore">Restore</button><button class="delete quiet">Delete</button></div>
+  </li>
+</template>
 <template id="page-row">
   <li>
     <textarea rows="3" maxlength="600"></textarea>

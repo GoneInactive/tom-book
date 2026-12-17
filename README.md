@@ -64,7 +64,7 @@ Every hunt lives in one file, `book.json`, which also holds the book's secret li
 ## Each year
 
 A week or two before Christmas: charge and update the iPad, open the book on
-Wi-Fi, write the new hunt, choose "Put in the book", and play it through once.
+Wi-Fi, archive last year's hunt, write the new one, choose "Put in the book", and play it through once.
 Then press "Start over".
 
 ## Tests

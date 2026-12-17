@@ -97,6 +97,29 @@ test('a new hunt goes in the book, and starting over ignores old reports', async
   assert.equal(app.data.at.pageId, null);
 });
 
+test('a copy has the same pages but is a separate hunt', async () => {
+  const [hunt] = app.data.hunts;
+  const { body } = await admin('POST', 'hunts', { from: hunt.id });
+  const copy = app.data.hunts.find((h) => h.id === body.id);
+  assert.equal(copy.title, `Copy of ${hunt.title}`);
+  assert.deepEqual(copy.pages.map((p) => [p.text, p.hold]), hunt.pages.map((p) => [p.text, p.hold]));
+  assert.ok(copy.pages.every((p) => !hunt.pages.some((q) => q.id === p.id)));
+  assert.equal((await admin('POST', 'hunts', { from: 'missing' })).status, 404);
+});
+
+test('archiving keeps a hunt, but never the one in the book', async () => {
+  const { body: { id } } = await admin('POST', 'hunts', { title: 'Old', year: 2026 });
+  const old = app.data.hunts.find((h) => h.id === id);
+  assert.equal((await admin('POST', 'archive', { id: app.data.activeId, archived: true })).status, 400);
+  await admin('POST', 'archive', { id, archived: true });
+  assert.equal(old.archived, true);
+  await admin('POST', 'archive', { id, archived: false });
+  assert.equal(old.archived, false);
+  await admin('POST', 'archive', { id, archived: true });
+  await admin('POST', 'activate', { id });
+  assert.deepEqual([old.archived, app.data.activeId], [false, id]);
+});
+
 test('everything survives a restart, and a damaged file is never overwritten', async () => {
   await admin('POST', 'live', { text: 'Remember me' });
   const again = createApp({ dataDir: dir, password });

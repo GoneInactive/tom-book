@@ -173,7 +173,10 @@ function createApp({ dataDir, password, trustProxy = false }) {
   const adminRoutes = {
     'POST hunts': (id, body) => {
       if (data.hunts.length >= LIMITS.hunts) throw new HttpError(400, 'Too many hunts. Delete one first.');
-      const hunt = makeHunt(cleanText(body.title, LIMITS.title, 'Title') || 'New hunt', cleanYear(body.year), [{ text: 'Hello, Tom.' }]);
+      const source = body.from === undefined ? null : findHunt(body.from);
+      const hunt = source
+        ? makeHunt(`Copy of ${source.title}`.slice(0, LIMITS.title), source.year, source.pages.map(({ text, hold }) => ({ text, hold })))
+        : makeHunt(cleanText(body.title, LIMITS.title, 'Title') || 'New hunt', cleanYear(body.year), [{ text: 'Hello, Tom.' }]);
       data.hunts.push(hunt);
       return { id: hunt.id };
     },
@@ -191,7 +194,17 @@ function createApp({ dataDir, password, trustProxy = false }) {
       if (id === data.activeId) throw new HttpError(400, 'This hunt is in the book. Put another one in first.');
       data.hunts = data.hunts.filter((h) => h.id !== id);
     },
-    'POST activate': (id, body) => { data.activeId = findHunt(body.id).id; startOver(); },
+    'POST activate': (id, body) => {
+      const hunt = findHunt(body.id);
+      hunt.archived = false;
+      data.activeId = hunt.id;
+      startOver();
+    },
+    'POST archive': (id, body) => {
+      const hunt = findHunt(body.id);
+      if (body.archived === true && hunt.id === data.activeId) throw new HttpError(400, 'This hunt is in the book. Put another one in first.');
+      hunt.archived = body.archived === true;
+    },
     'POST restart': () => startOver(),
     'POST turn': (id, body) => {
       const { pages } = activeHunt();

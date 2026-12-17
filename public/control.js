@@ -103,27 +103,107 @@
     const server = draft && state.hunts.find((h) => h.id === draft.id);
     if (!server) edit(active());
     else if (server.rev !== draft.rev && !dirty) edit(server);
-    else renderPicker();
+    else renderHunts();
     $('conflict').hidden = !(server && dirty && server.rev > draft.rev);
   }
 
   // --- editing hunts ---------------------------------------------------------------
-  function renderPicker() {
-    fill($('pick'), state.hunts.map((h) => {
-      const name = `${h.year}: ${h.title}${h.id === state.activeId ? ' (in the book)' : ''}`;
-      return new Option(name, h.id, false, h.id === draft.id);
-    }));
-    const inBook = draft.id === state.activeId;
-    $('activate').hidden = inBook; $('delete').hidden = inBook;
+  let listed = '';
+  function renderHunts() {
     $('save').disabled = !dirty;
     $('save').textContent = dirty ? 'Save' : 'Saved';
+    $('edit-h').textContent = `Editing: ${draft.title || 'Untitled hunt'}`;
+    // Redraw only on a real change, so a button is never swapped out mid-tap.
+    const now = JSON.stringify([state.activeId, draft.id, state.hunts.map((h) => [h.id, h.title, h.year, h.pages.length, h.archived])]);
+    if (now === listed) return;
+    listed = now;
+    const current = state.hunts.filter((h) => !h.archived);
+    const archived = state.hunts.filter((h) => h.archived);
+    const only = current.length === 1; // the book always needs one
+    const row = (h) => {
+      const li = $('hunt-row').content.firstElementChild.cloneNode(true);
+      const inBook = h.id === state.activeId;
+      const button = (name, action) => {
+        const el = li.querySelector(`.${name}`);
+        el.setAttribute('aria-label', `${el.textContent}: ${h.title}`);
+        el.onclick = () => action(h).catch(explain);
+        return el;
+      };
+      li.className = inBook ? 'current' : '';
+      li.querySelector('.name').textContent = h.title;
+      li.querySelector('.about').textContent = `${inBook ? 'In the book now, ' : ''}${h.year}, ${h.pages.length} ${h.pages.length === 1 ? 'page' : 'pages'}`;
+      button('edit', editHunt);
+      button('use', useHunt).hidden = inBook || h.archived;
+      button('copy', copyHunt);
+      button('shelve', archiveHunt).hidden = only || h.archived;
+      button('restore', restoreHunt).hidden = !h.archived;
+      button('delete', deleteHunt).hidden = only && !h.archived;
+      return li;
+    };
+    fill($('hunts'), current.map(row));
+    fill($('archived'), archived.map(row));
+    $('only-one').hidden = !only;
+    $('archive').hidden = !archived.length;
+    $('archive-count').textContent = `Archive (${archived.length})`;
+  }
+  const latest = (id) => state.hunts.find((h) => h.id === id);
+  const saveIfEditing = (id) => (draft.id === id ? save() : Promise.resolve());
+  async function openNew(id) {
+    if (!latest(id)) state.hunts.push(await call('GET', `admin/hunts/${id}`));
+    edit(latest(id));
+    $('edit-h').scrollIntoView(); $('title').focus(); $('title').setSelectionRange(0, 999);
+  }
+  async function editHunt({ id }) {
+    if (draft.id !== id) {
+      if (!mayLeave()) return;
+      edit(latest(id));
+    }
+    $('edit-h').scrollIntoView();
+  }
+  async function useHunt({ id, title }) {
+    if (!confirm(`Put "${title}" in the book? The book goes back to its title page.`)) return;
+    await saveIfEditing(id);
+    await call('POST', 'admin/activate', { id });
+    toast(`"${title}" is now in the book.`);
+  }
+  async function copyHunt({ id }) {
+    if (draft.id === id) await save(); else if (!mayLeave()) return;
+    await openNew((await call('POST', 'admin/hunts', { from: id })).id);
+  }
+  // Takes a hunt out of the book by putting another one in. False if declined.
+  async function swapOut({ id, title }, verb) {
+    const others = state.hunts.filter((h) => h.id !== id && !h.archived);
+    const next = others[others.length - 1];
+    if (!confirm(`"${title}" is in the book now. ${verb} it and put "${next.title}" in the book instead?`)) return false;
+    await call('POST', 'admin/activate', { id: next.id });
+    return true;
+  }
+  async function archiveHunt(hunt) {
+    await saveIfEditing(hunt.id);
+    if (hunt.id === state.activeId && !await swapOut(hunt, 'Archive')) return;
+    await call('POST', 'admin/archive', { id: hunt.id, archived: true });
+    if (draft.id === hunt.id) edit(active());
+    toast(`"${hunt.title}" is in the archive.`);
+  }
+  async function restoreHunt({ id, title }) {
+    await call('POST', 'admin/archive', { id, archived: false });
+    toast(`"${title}" is back in your hunts.`);
+  }
+  async function deleteHunt(hunt) {
+    const { id, title } = hunt;
+    if (id === state.activeId) {
+      if (!await swapOut(hunt, 'Permanently delete')) return;
+    } else if (!confirm(`Delete "${title}" for good?`)) return;
+    if (draft.id === id) dirty = false;
+    await call('DELETE', `admin/hunts/${id}`);
+    toast(`"${title}" was deleted.`);
   }
   function edit(hunt) {
     draft = JSON.parse(JSON.stringify(hunt)); dirty = false;
     $('title').value = draft.title; $('year').value = draft.year;
-    renderPages(); renderPicker();
+    renderPages(); renderHunts();
   }
-  function touch() { dirty = true; renderPicker(); }
+  function touch() { dirty = true; renderHunts(); }
   function renderPages() {
     fill($('pages'), draft.pages.map((page, i) => {
       const li = $('page-row').content.firstElementChild.cloneNode(true);
@@ -153,7 +233,7 @@
     // Keep anything typed while the save was on its way.
     dirty = JSON.stringify({ ...JSON.parse(sent), rev: 0, pages: 0 }) !== JSON.stringify({ ...draft, rev: 0, pages: 0 })
       || JSON.parse(sent).pages.map((p) => p.text + p.hold).join('\u0000') !== draft.pages.map((p) => p.text + p.hold).join('\u0000');
-    renderPicker(); $('conflict').hidden = true;
+    renderHunts(); $('conflict').hidden = true;
   }
   const mayLeave = () => !dirty || confirm('Leave without saving your changes to this hunt?');
 
@@ -175,15 +255,8 @@
     if ($('live-text').value === text) $('live-text').value = '';
     toast(state.book.online ? 'Sent to the book.' : 'The book is offline. It will write this when it is back.');
   });
-  on('pick', 'change', () => {
-    if (mayLeave()) edit(state.hunts.find((h) => h.id === $('pick').value)); else renderPicker();
-  });
   on('new', 'click', async () => {
-    if (!mayLeave()) return;
-    const { id } = await call('POST', 'admin/hunts', { title: 'New hunt', year: new Date().getFullYear() });
-    const hunt = state.hunts.find((h) => h.id === id) || await call('GET', `admin/hunts/${id}`);
-    if (!state.hunts.some((h) => h.id === id)) state.hunts.push(hunt);
-    edit(hunt); $('title').select();
+    if (mayLeave()) await openNew((await call('POST', 'admin/hunts', { title: 'New hunt', year: new Date().getFullYear() })).id);
   });
   on('title', 'input', () => { draft.title = $('title').value; touch(); });
   on('year', 'input', () => { draft.year = Number($('year').value); touch(); });
@@ -198,16 +271,6 @@
     const tab = window.open('', '_blank');
     try { await save(); } catch (err) { if (tab) tab.close(); throw err; }
     if (tab) tab.location = `${location.origin}/preview/${draft.id}`; else location.href = `/preview/${draft.id}`;
-  });
-  on('activate', 'click', async () => {
-    if (!confirm('Put this hunt in the book? The book goes back to its title page.')) return;
-    await save(); await call('POST', 'admin/activate', { id: draft.id });
-    toast('This hunt is now in the book.');
-  });
-  on('delete', 'click', async () => {
-    if (!confirm(`Delete "${draft.title}" for good?`)) return;
-    const { id } = draft;
-    dirty = false; await call('DELETE', `admin/hunts/${id}`);
   });
   on('copy', 'click', async () => {
     $('link').focus(); $('link').setSelectionRange(0, 999);
