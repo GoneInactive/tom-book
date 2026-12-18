@@ -88,15 +88,16 @@
       said.className = 'said'; said.textContent = m.text;
       const status = document.createElement('span');
       status.className = 'state'; status.textContent = m.status === 'shown' ? 'In the book' : 'Waiting ';
-      if (m.status === 'queued') {
-        const cancel = document.createElement('button');
-        cancel.className = 'quiet'; cancel.textContent = 'Cancel';
-        cancel.onclick = () => call('DELETE', `admin/live/${m.id}`).catch(explain);
-        status.append(cancel);
-      }
+      const remove = document.createElement('button');
+      remove.className = 'quiet'; remove.textContent = m.status === 'queued' ? 'Cancel' : 'Remove';
+      remove.setAttribute('aria-label', `${remove.textContent}: ${m.text}`);
+      remove.onclick = () => call('DELETE', `admin/live/${m.id}`).catch(explain);
+      status.append(remove);
       li.append(said, status);
       return li;
     }));
+    $('sent-h').hidden = !state.live.length;
+    renderQuick();
     $('link').value = $('open').href = location.origin + state.bookPath;
     $('setup-hint').hidden = online;
 
@@ -108,6 +109,43 @@
   }
 
   // --- editing hunts ---------------------------------------------------------------
+  // --- quick messages -----------------------------------------------------------
+  let quickShown = '', editingQuick = null;
+  function sendLive(text) {
+    return call('POST', 'admin/live', { text }).then(() => {
+      toast(state.book.online ? 'Sent to the book.' : 'The book is offline. It will write this when it is back.');
+    });
+  }
+  function renderQuick() {
+    const now = JSON.stringify([state.quick, editingQuick]);
+    if (now === quickShown) return;
+    quickShown = now;
+    $('quick-empty').hidden = state.quick.length > 0;
+    fill($('quick'), state.quick.map((q) => {
+      const li = $('quick-row').content.firstElementChild.cloneNode(true);
+      const el = (s) => li.querySelector(s);
+      const editing = editingQuick === q.id;
+      const box = el('textarea');
+      el('.said').textContent = q.text;
+      el('.said').hidden = editing; el('.editing').hidden = !editing;
+      ['.send', '.edit', '.delete'].forEach((s) => { el(s).hidden = editing; });
+      ['.save', '.cancel'].forEach((s) => { el(s).hidden = !editing; });
+      ['.send', '.edit', '.delete', '.save', '.cancel'].forEach((s) => el(s).setAttribute('aria-label', `${el(s).textContent}: ${q.text}`));
+      const act = (s, action) => { el(s).onclick = () => Promise.resolve().then(action).catch(explain); };
+      act('.send', () => sendLive(q.text));
+      act('.edit', () => { editingQuick = q.id; renderQuick(); const t = $('quick').querySelector('textarea:not([hidden])'); if (t) t.focus(); });
+      act('.delete', () => confirm(`Delete the quick message "${q.text}"?`) && call('DELETE', `admin/quick/${q.id}`));
+      act('.cancel', () => { editingQuick = null; renderQuick(); });
+      act('.save', async () => {
+        await call('PUT', `admin/quick/${q.id}`, { text: box.value });
+        editingQuick = null; renderQuick();
+      });
+      if (editing) box.value = q.text;
+      return li;
+    }));
+    if (editingQuick && !state.quick.some((q) => q.id === editingQuick)) editingQuick = null;
+  }
+
   let listed = '';
   function renderHunts() {
     $('save').disabled = !dirty;
@@ -201,6 +239,7 @@
   function edit(hunt) {
     draft = JSON.parse(JSON.stringify(hunt)); dirty = false;
     $('title').value = draft.title; $('year').value = draft.year;
+    $('font').value = draft.font || 'dancing'; showFont();
     renderPages(); renderHunts();
   }
   function touch() { dirty = true; renderHunts(); }
@@ -251,10 +290,27 @@
   on('restart', 'click', () => confirm('Send the book back to its title page and start the hunt again?') && call('POST', 'admin/restart', {}));
   on('live-form', 'submit', async () => {
     const text = $('live-text').value;
-    await call('POST', 'admin/live', { text });
+    await sendLive(text);
     if ($('live-text').value === text) $('live-text').value = '';
-    toast(state.book.online ? 'Sent to the book.' : 'The book is offline. It will write this when it is back.');
   });
+  on('keep', 'click', async () => {
+    await call('POST', 'admin/quick', { text: $('live-text').value });
+    $('live-text').value = '';
+    toast('Saved as a quick message.');
+  });
+  // Handwriting choices, each shown in its own hand.
+  Object.keys(window.FONTS).forEach((id) => $('font').appendChild(new Option(window.FONTS[id].name, id)));
+  const loadedFonts = {};
+  function showFont() {
+    const f = window.FONTS[$('font').value] || window.FONTS.dancing;
+    if (!loadedFonts[f.family] && window.FontFace) {
+      loadedFonts[f.family] = new FontFace(f.family, `url(/static/fonts/${f.file})`, { weight: f.range })
+        .load().then((face) => document.fonts.add(face)).catch(() => {});
+    }
+    $('font-sample').style.fontFamily = `"${f.family}", cursive`;
+    $('font-sample').style.fontWeight = f.weight;
+  }
+  on('font', 'change', () => { draft.font = $('font').value; showFont(); touch(); });
   on('new', 'click', async () => {
     if (mayLeave()) await openNew((await call('POST', 'admin/hunts', { title: 'New hunt', year: new Date().getFullYear() })).id);
   });

@@ -10,7 +10,7 @@
   var HOLD_OPENS_AFTER = 20000; // a page held by the parents opens if they cannot be reached
 
   var $ = function (id) { return document.getElementById(id); };
-  var paper = $('paper'), ink = $('ink'), turnCanvas = $('turn'), star = $('star');
+  var paper = $('paper'), ink = $('ink'), snowCanvas = $('snow'), star = $('star');
   var ctx = ink.getContext('2d');
   var W = 0, H = 0;
 
@@ -32,18 +32,12 @@
   function held() { var p = page(); return Boolean(!preview && !live && p && p.hold && connected()); }
 
   // --- drawing ---------------------------------------------------------------
-  function drawStill() { // the open page, fully written
-    ctx.clearRect(0, 0, W, H);
-    if (live) Ink.draw(ctx, live.text, W, H);
-    else if (page()) Ink.draw(ctx, page().text, W, H);
-    else Paper.drawTitle(ctx, W, H, book.hunt.year);
-  }
-  function photograph() {
-    var c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    var x = c.getContext('2d');
-    x.drawImage(paper, 0, 0); x.drawImage(ink, 0, 0);
-    return c;
+  function drawStill(target) { // the open page, fully written
+    var c = target || ctx;
+    c.clearRect(0, 0, W, H);
+    if (live) Ink.draw(c, live.text, W, H);
+    else if (page()) Ink.draw(c, page().text, W, H);
+    else Paper.drawTitle(c, W, H, book.hunt.year);
   }
   function free(c) { c.width = c.height = 1; } // Safari is slow to release canvas memory
   function resize() {
@@ -56,6 +50,12 @@
     ink.width = W; ink.height = H;
     if (book) drawStill();
     if (quill) quill.cancel();
+  }
+  // The hunt's handwriting, once it has loaded.
+  function setFont() {
+    Ink.useFont(book.hunt.font).then(function (changed) {
+      if (changed && !busy) { Ink.clearCache(); drawStill(); }
+    }, function () { /* keeps the current hand */ });
   }
   function showStar() {
     var more = live || indexOf(my.pageId) < pages().length - 1;
@@ -74,42 +74,29 @@
     keep(); report(); showStar();
     next();
   }
-  // Opens what `change` selects. Pages already written show their ink at once.
+  // The words blow away as snow, then the next page writes itself, or, if it
+  // has been read before, settles out of the snow. Snow blows towards where
+  // the reader is going: to the right going forward, to the left going back.
   function open(change, back) {
     busy = true; showStar();
-    var sheet = photograph(), under = null, fresh;
-    change();
-    fresh = live ? live.text : page() && my.written[my.pageId] !== page().text ? page().text : null;
-    if (back) { // the returning sheet carries the new page, over the old one
-      under = sheet;
-      drawStill();
-      sheet = photograph();
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(under, 0, 0);
-      fresh = null;
-    } else if (fresh !== null) ctx.clearRect(0, 0, W, H);
-    else drawStill();
-    if (!live && page()) my.written[my.pageId] = page().text;
-    keep();
-    return Turn.play(turnCanvas, sheet, paper, back).then(function () {
-      if (back) drawStill();
-      Turn.hide(turnCanvas); free(sheet); if (under) free(under);
-      return fresh !== null ? write(fresh) : null;
+    var wind = back ? -1 : 1;
+    return Snow.disperse(ink, snowCanvas, wind).then(function () {
+      change();
+      var fresh = live ? live.text : page() && my.written[my.pageId] !== page().text ? page().text : null;
+      if (!live && page()) my.written[my.pageId] = page().text;
+      keep();
+      if (fresh !== null) return write(fresh);
+      var still = document.createElement('canvas');
+      still.width = W; still.height = H;
+      drawStill(still.getContext('2d'));
+      return Snow.assemble(ink, snowCanvas, still, wind).then(function () { free(still); });
     }).then(settle);
   }
   function openPage(id, back) { return open(function () { live = null; my.pageId = id; }, back); }
 
   function playLive(message) {
     my.seen = my.seen.concat(message.id).slice(-60);
-    if (!live) return open(function () { live = message; }, false);
-    // Already talking: the old words sink into the paper and new ones appear.
-    busy = true; showStar();
-    live = message; keep();
-    ink.className = 'fading';
-    return new Promise(function (r) { setTimeout(r, 1500); }).then(function () {
-      ctx.clearRect(0, 0, W, H); ink.className = '';
-      return write(message.text);
-    }).then(settle);
+    return open(function () { live = message; }, false);
   }
 
   // Does whatever is waiting, one thing at a time.
@@ -183,8 +170,9 @@
     }).catch(function () { /* the next heartbeat tries again */ });
   }
   function receive(latest) {
-    var first = !book, before = book && page();
+    var first = !book, before = book && page(), font = book && book.hunt.font;
     book = latest;
+    if (book.hunt.font !== font) setFont();
     if (first) begin(latest.at);
     if (my.run === book.run && book.goto.seq > my.gotoSeq) {
       my.gotoSeq = book.goto.seq; wish = book.goto;
@@ -239,7 +227,7 @@
         return r.json();
       }).then(function (hunt) {
         book = { hunt: hunt, run: 0, goto: { seq: 0 }, live: [] };
-        drawStill(); showStar();
+        drawStill(); showStar(); setFont();
       }).catch(function () { $('notice').hidden = false; $('notice').textContent = 'This preview could not be opened. Sign in on the control page and try again.'; });
       return;
     }
@@ -248,6 +236,7 @@
       my = saved.my; book = saved.book;
       if (my.pageId !== null && !page()) my.pageId = null;
       begin(null);
+      setFont();
     } else {
       setTimeout(function () {
         if (!book) { $('notice').hidden = false; $('notice').textContent = 'The book needs Wi-Fi the first time it is opened.'; }
@@ -262,6 +251,5 @@
     if (navigator.serviceWorker) navigator.serviceWorker.register('/sw.js').catch(function () {});
   }
 
-  var fontReady = Promise.all(['500', '700'].map(function (weight) { return document.fonts.load(weight + ' 40px "Dancing Script"', 'Tom'); }));
-  fontReady.then(start, start);
+  Ink.loadFont('dancing').then(start, start); // also the title page's lettering
 })();

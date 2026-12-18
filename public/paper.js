@@ -91,6 +91,7 @@
   }
 
   function drawTitle(ctx, w, h, year) {
+    ctx.save();
     var rnd = random(2027);
     var cx = w / 2, cy = h * 0.47, R = Math.min(w, h * 0.8) * 0.365;
     var greens = ['#39452a', '#46542f', '#2f3b27', '#525a33'];
@@ -127,6 +128,7 @@
     line('Christmas', 0.39, 0.34);
     ctx.fillStyle = '#4a3020';
     line(String(year), 0.15, 0.6);
+    ctx.restore();
   }
 
   window.Paper = { drawPaper: drawPaper, drawTitle: drawTitle };

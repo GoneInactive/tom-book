@@ -120,6 +120,40 @@ test('archiving keeps a hunt, but never the one in the book', async () => {
   assert.deepEqual([old.archived, app.data.activeId], [false, id]);
 });
 
+test('quick messages can be saved, changed and deleted', async () => {
+  await admin('POST', 'quick', { text: ' Warmer! ' });
+  const [quick] = app.data.quick;
+  assert.equal(quick.text, 'Warmer!');
+  await admin('PUT', `quick/${quick.id}`, { text: 'Colder!' });
+  assert.equal(app.data.quick[0].text, 'Colder!');
+  assert.equal((await admin('PUT', 'quick/missing', { text: 'x' })).status, 404);
+  assert.equal((await admin('POST', 'quick', { text: '' })).status, 400);
+  await admin('DELETE', `quick/${quick.id}`);
+  assert.equal(app.data.quick.length, 0);
+});
+
+test('each hunt has a handwriting, and the book is told which', async () => {
+  const hunt = app.data.hunts[0];
+  assert.equal(hunt.font, 'dancing');
+  await admin('PUT', `hunts/${hunt.id}`, { ...hunt, font: 'kalam' });
+  assert.equal(hunt.font, 'kalam');
+  await admin('PUT', `hunts/${hunt.id}`, { ...hunt, font: 'comic sans' });
+  assert.equal(hunt.font, 'dancing');
+  const res = await fetch(`${base}/api/book/${app.data.bookKey}/events`);
+  const reader = res.body.getReader();
+  const first = new TextDecoder().decode((await reader.read()).value);
+  reader.cancel();
+  assert.equal(JSON.parse(first.replace(/^data: /, '')).hunt.font, 'dancing');
+});
+
+test('sent messages can be cleared from the list', async () => {
+  await admin('POST', 'live', { text: 'Hi' });
+  const [m] = app.data.live;
+  await book({ run: 1, pageId: null, state: 'live', shown: [m.id] });
+  await admin('DELETE', `live/${m.id}`);
+  assert.equal(app.data.live.length, 0);
+});
+
 test('everything survives a restart, and a damaged file is never overwritten', async () => {
   await admin('POST', 'live', { text: 'Remember me' });
   const again = createApp({ dataDir: dir, password });

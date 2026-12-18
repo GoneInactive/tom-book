@@ -9,8 +9,11 @@ pages, and a treasure hunt appears on them in handwriting.
 
 ## How it behaves
 
-- A tap turns the page. A tap during writing speeds the pen up. Tapping the left
-  edge, or swiping right, goes back.
+- A tap moves on: the words blow away as snow and the next page writes itself.
+  A tap during writing speeds the pen up. Tapping the left edge, or swiping
+  right, goes back, and pages already read settle back out of the snow.
+- Each hunt has its own handwriting, chosen from six fonts on the control page.
+- Quick messages are saved phrases that can be sent with one tap.
 - A page marked "Only we can turn this page" waits for the control page, so clues
   cannot be skipped. If the iPad loses its connection for 20 seconds, these pages
   open with a tap, so the hunt is never stuck.

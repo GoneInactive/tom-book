@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const samplePages = require('./sample-hunt');
+const FONTS = require('./public/fonts');
 
-const LIMITS = { text: 600, title: 80, pages: 100, hunts: 60, queued: 20, body: 256 * 1024 };
+const LIMITS = { text: 600, title: 80, pages: 100, hunts: 60, queued: 20, quick: 50, body: 256 * 1024 };
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.ttf': 'font/ttf', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8',
@@ -44,8 +45,10 @@ function cleanPages(pages) {
   });
 }
 
-function makeHunt(title, year, pages) {
-  return { id: newId(), title, year, rev: 1, pages: cleanPages(pages) };
+const cleanFont = (font) => (Object.hasOwn(FONTS, font) ? font : 'dancing');
+
+function makeHunt(title, year, pages, font) {
+  return { id: newId(), title, year, font: cleanFont(font), rev: 1, pages: cleanPages(pages) };
 }
 
 function openStore(dir) {
@@ -63,9 +66,10 @@ function openStore(dir) {
       bookKey: crypto.randomBytes(12).toString('hex'),
       hunts: [hunt], activeId: hunt.id,
       run: 1, goto: { seq: 0, pageId: null },
-      at: { pageId: null, state: 'title' }, live: [],
+      at: { pageId: null, state: 'title' }, live: [], quick: [],
     };
   }
+  if (!data.quick) data.quick = []; // books made before quick messages
   const save = () => {
     const tmp = `${file}.tmp`;
     const fd = fs.openSync(tmp, 'w', 0o600);
@@ -90,14 +94,14 @@ function createApp({ dataDir, password, trustProxy = false }) {
   const activeHunt = () => data.hunts.find((h) => h.id === data.activeId);
   const isOnline = () => bookStreams.size > 0 && Date.now() - lastSeen < 70000;
   const bookView = () => {
-    const { id, title, year, pages } = activeHunt();
+    const { id, title, year, font, pages } = activeHunt();
     return {
-      hunt: { id, title, year, pages }, run: data.run, goto: data.goto, at: data.at.pageId,
+      hunt: { id, title, year, font: cleanFont(font), pages }, run: data.run, goto: data.goto, at: data.at.pageId,
       live: data.live.filter((m) => m.status === 'queued').map(({ id: mid, text }) => ({ id: mid, text })),
     };
   };
   const adminView = () => ({
-    hunts: data.hunts, activeId: data.activeId, live: data.live,
+    hunts: data.hunts, activeId: data.activeId, live: data.live, quick: data.quick,
     book: { online: isOnline(), ...data.at }, bookPath: `/b/${data.bookKey}`,
   });
   const send = (res, payload) => res.write(`data: ${JSON.stringify(payload)}\n\n`);
@@ -175,7 +179,7 @@ function createApp({ dataDir, password, trustProxy = false }) {
       if (data.hunts.length >= LIMITS.hunts) throw new HttpError(400, 'Too many hunts. Delete one first.');
       const source = body.from === undefined ? null : findHunt(body.from);
       const hunt = source
-        ? makeHunt(`Copy of ${source.title}`.slice(0, LIMITS.title), source.year, source.pages.map(({ text, hold }) => ({ text, hold })))
+        ? makeHunt(`Copy of ${source.title}`.slice(0, LIMITS.title), source.year, source.pages.map(({ text, hold }) => ({ text, hold })), source.font)
         : makeHunt(cleanText(body.title, LIMITS.title, 'Title') || 'New hunt', cleanYear(body.year), [{ text: 'Hello, Tom.' }]);
       data.hunts.push(hunt);
       return { id: hunt.id };
@@ -186,7 +190,7 @@ function createApp({ dataDir, password, trustProxy = false }) {
       const pages = cleanPages(body.pages);
       if (!pages.length) throw new HttpError(400, 'A hunt needs at least one page.');
       const title = cleanText(body.title, LIMITS.title, 'Title') || 'Untitled hunt';
-      Object.assign(hunt, { title, year: cleanYear(body.year), pages, rev: hunt.rev + 1 });
+      Object.assign(hunt, { title, year: cleanYear(body.year), font: cleanFont(body.font), pages, rev: hunt.rev + 1 });
       return { rev: hunt.rev, pages };
     },
     'DELETE hunts': (id) => {
@@ -222,7 +226,22 @@ function createApp({ dataDir, password, trustProxy = false }) {
       }
       data.live = [...data.live, { id: newId(), text, sentAt: Date.now(), status: 'queued' }].slice(-40);
     },
-    'DELETE live': (id) => { data.live = data.live.filter((m) => m.id !== id || m.status !== 'queued'); },
+    // A waiting message is cancelled; one already shown leaves the list.
+    'DELETE live': (id) => { data.live = data.live.filter((m) => m.id !== id); },
+    'POST quick': (id, body) => {
+      const text = cleanText(body.text, LIMITS.text, 'Message');
+      if (!text) throw new HttpError(400, 'Write something first.');
+      if (data.quick.length >= LIMITS.quick) throw new HttpError(400, 'Too many quick messages. Delete one first.');
+      data.quick.push({ id: newId(), text });
+    },
+    'PUT quick': (id, body) => {
+      const quick = data.quick.find((q) => q.id === id);
+      if (!quick) throw new HttpError(404, 'That quick message no longer exists.');
+      const text = cleanText(body.text, LIMITS.text, 'Message');
+      if (!text) throw new HttpError(400, 'Write something first.');
+      quick.text = text;
+    },
+    'DELETE quick': (id) => { data.quick = data.quick.filter((q) => q.id !== id); },
   };
 
   function bookStatus(body) {

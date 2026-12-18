@@ -38,11 +38,15 @@
     <section aria-labelledby="live-h">
       <h2 id="live-h">Write in the book</h2>
       <form id="live-form">
-        <label for="live-text">The book turns to a blank page and writes this. A tap brings the clue back.</label>
+        <label for="live-text">The words on the page blow away as snow and this writes itself. A tap brings the clue back.</label>
         <textarea id="live-text" rows="3" maxlength="600" placeholder="You're getting warmer, Tom…"></textarea>
-        <button class="primary">Send to the book</button>
+        <div class="row"><button class="primary">Send to the book</button><button type="button" id="keep">Save as a quick message</button></div>
       </form>
-      <ul id="messages"></ul>
+      <h3 id="quick-h">Quick messages</h3>
+      <p class="hint" id="quick-empty">Save messages you'll send often, like "You're getting warmer!", to send them with one tap.</p>
+      <ul id="quick" class="quick" aria-labelledby="quick-h"></ul>
+      <h3 id="sent-h" hidden>Sent</h3>
+      <ul id="messages" aria-labelledby="sent-h"></ul>
     </section>
 
     <section aria-labelledby="hunt-h">
@@ -63,6 +67,9 @@
         <div><label for="title">Name (only you see this)</label><input id="title" maxlength="80"></div>
         <div><label for="year">Year on the title page</label><input id="year" type="number" inputmode="numeric" min="2000" max="2200"></div>
       </div>
+      <label for="font">Handwriting</label>
+      <select id="font"></select>
+      <p id="font-sample" aria-hidden="true">Hello, Tom. Follow my clues and you will find it.</p>
       <ol id="pages"></ol>
       <button id="add">Add a page</button>
       <div class="bar">
@@ -91,6 +98,16 @@
     <div class="row"><button class="edit">Edit</button><button class="use">Put in the book</button><button class="copy">Duplicate</button><button class="shelve">Archive</button><button class="restore">Restore</button><button class="delete quiet">Delete</button></div>
   </li>
 </template>
+<template id="quick-row">
+  <li>
+    <p class="said"></p>
+    <div class="editing" hidden><textarea rows="2" maxlength="600"></textarea></div>
+    <div class="row">
+      <button class="send primary">Send</button><button class="edit">Edit</button><button class="delete quiet">Delete</button>
+      <button class="save primary" hidden>Save</button><button class="cancel quiet" hidden>Cancel</button>
+    </div>
+  </li>
+</template>
 <template id="page-row">
   <li>
     <textarea rows="3" maxlength="600"></textarea>
@@ -100,6 +117,7 @@
     </div>
   </li>
 </template>
+<script src="/static/fonts.js"></script>
 <script src="/static/control.js"></script>
 </body>
 </html>

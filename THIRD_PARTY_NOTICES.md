@@ -27,4 +27,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ## Dancing Script
-The font in `public/fonts`, under the SIL Open Font License 1.1. See `public/fonts/OFL.txt`.
+The font in `public/fonts`, under the SIL Open Font License 1.1. See `public/fonts/dancing-OFL.txt`.
+
+## Other fonts
+Caveat, Kalam, Patrick Hand, IM Fell English and Great Vibes, from Google Fonts,
+are also under the SIL Open Font License 1.1. Each license is in `public/fonts`.

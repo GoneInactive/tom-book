@@ -1,7 +1,7 @@
 /* Keeps a copy of the book on the iPad so it opens without Wi-Fi. */
 'use strict';
-const CACHE = 'tom-book-1';
-const FILES = ['book.css', 'paper.js', 'ink.js', 'turn.js', 'book.js', 'icon.png', 'fonts/DancingScript.ttf'].map((f) => '/static/' + f);
+const CACHE = 'tom-book-2';
+const FILES = ['book.css', 'fonts.js', 'paper.js', 'ink.js', 'snow.js', 'book.js', 'icon.png', 'fonts/DancingScript.ttf'].map((f) => '/static/' + f);
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -21,7 +21,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  const ours = url.origin === location.origin && (url.pathname.startsWith('/b/') || FILES.includes(url.pathname));
+  const ours = url.origin === location.origin && (url.pathname.startsWith('/b/') || url.pathname.startsWith('/static/fonts/') || FILES.includes(url.pathname));
+  // Fonts are saved as the book first uses them.
   if (e.request.method !== 'GET' || !ours) return;
   // Newest version if the server answers quickly, otherwise the saved copy.
   e.respondWith((async () => {

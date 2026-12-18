@@ -1,4 +1,3 @@
-@font-face { font-family: 'Dancing Script'; src: url('/static/fonts/DancingScript.ttf') format('truetype'); font-weight: 400 700; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1a10; }
 body {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -6,8 +5,7 @@ body {
   -webkit-tap-highlight-color: transparent; touch-action: none;
 }
 canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
-#turn { display: none; pointer-events: none; }
-#ink.fading { opacity: 0; filter: blur(5px); transition: opacity 1.3s ease-in, filter 1.3s ease-in; }
+#snow { display: none; pointer-events: none; }
 #ink.nudge { animation: nudge .9s ease-in-out; }
 @keyframes nudge { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 /* A small ink star appears when the page may be turned. */
