@@ -1,6 +1,6 @@
 /* Keeps a copy of the book on the iPad so it opens without Wi-Fi. */
 'use strict';
-const CACHE = 'tom-book-2';
+const CACHE = 'tom-book-3';
 const FILES = ['book.css', 'fonts.js', 'paper.js', 'ink.js', 'snow.js', 'book.js', 'icon.png', 'fonts/DancingScript.ttf'].map((f) => '/static/' + f);
 
 self.addEventListener('install', (e) => {

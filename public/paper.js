@@ -52,7 +52,7 @@
       ctx.stroke();
     }
 
-    function edge(x0, y0, x1, y1, alpha) { // darkened edges, deepest at the spine
+    function edge(x0, y0, x1, y1, alpha) { // darkened edges, deepest at the spine, none at the foot
       g = ctx.createLinearGradient(x0, y0, x1, y1);
       g.addColorStop(0, 'rgba(78,44,18,' + alpha + ')');
       g.addColorStop(0.35, 'rgba(98,60,26,' + alpha * 0.3 + ')');
@@ -63,7 +63,6 @@
     edge(0, 0, m * 0.16, 0, 0.62);
     edge(w, 0, w - m * 0.09, 0, 0.34);
     edge(0, 0, 0, m * 0.09, 0.34);
-    edge(0, h, 0, h - m * 0.09, 0.4);
   }
 
   function leaf(ctx, x, y, angle, size, color) {
